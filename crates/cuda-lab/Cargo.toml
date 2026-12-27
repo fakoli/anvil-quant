@@ -1,0 +1,26 @@
+[package]
+name = "anvil-quant-cuda-lab"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "SM120-aware GPU discovery, golden quantization microbenchmarks, and feature-gated cudarc/CubeCL kernel experiments."
+
+[features]
+default = []
+cuda-driver = ["dep:cudarc"]
+cubecl-cpu = ["dep:cubecl", "cubecl/cpu"]
+cubecl-cuda = ["dep:cubecl", "cubecl/cuda"]
+
+[dependencies]
+anvil-quant-core = { path = "../quant-core" }
+serde.workspace = true
+thiserror.workspace = true
+cudarc = { version = "0.19.10", default-features = false, features = ["std", "driver", "dynamic-loading", "cuda-12080"], optional = true }
+# Note: Cargo.lock pins llvm-sys to 231.0.5 for pliron-llvm 0.19.0 compatibility
+# (llvm-sys 231.0.6 gates LLVM_InitializeAll* behind !disable-alltargets-init).
+cubecl = { version = "0.11.4", default-features = false, features = ["std"], optional = true }
+
+[dev-dependencies]
+safetensors.workspace = true
+tempfile = "3"

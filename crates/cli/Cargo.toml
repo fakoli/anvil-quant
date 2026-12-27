@@ -1,0 +1,29 @@
+[package]
+name = "anvil-quant-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "CLI orchestrator for anvil-quant recipes, budgets, staging, GPU probing, and kernel microbenchmarks."
+
+[[bin]]
+name = "anvil-quant"
+path = "src/main.rs"
+
+[features]
+default = []
+cuda-driver = ["anvil-quant-cuda-lab/cuda-driver"]
+cubecl-cpu = ["anvil-quant-cuda-lab/cubecl-cpu"]
+cubecl-cuda = ["anvil-quant-cuda-lab/cubecl-cuda"]
+
+[dependencies]
+anvil-quant-core = { path = "../quant-core" }
+anvil-quant-cuda-lab = { path = "../cuda-lab" }
+clap.workspace = true
+hex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

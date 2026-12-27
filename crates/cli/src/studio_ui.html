@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2'%3E%3Cpath d='M12 2L3 7v10l9 5 9-5V7l-9-5z'/%3E%3Cpath d='M3 7l9 5 9-5M12 22V12'/%3E%3C/svg%3E" />
+  <title>Anvil Quant Studio</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0f17;
+      --chrome: #101622;
+      --panel: #131b2b;
+      --input: #0d1420;
+      --border: #223047;
+      --fg: #eef2f7;
+      --fg2: #9aa8be;
+      --muted: #7c8da6;
+      --accent: #38bdf8;
+      --accent-ink: #041524;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --bad: #f87171;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+    ::selection { background: rgba(56, 189, 248, 0.28); color: var(--fg); }
+    a, button, input, select, textarea { font-family: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { position: sticky; top: 0; height: 100vh; background: var(--chrome); border-right: 1px solid var(--border); padding: 18px 14px; display: flex; flex-direction: column; gap: 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px; }
+    .brand svg { width: 22px; height: 22px; color: var(--accent); flex-shrink: 0; }
+    .brand strong { font-size: 0.98rem; font-weight: 650; letter-spacing: -0.01em; }
+    .nav { display: flex; flex-direction: column; gap: 4px; }
+    .nav button {
+      display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+      padding: 9px 10px; border-radius: 8px; border: 1px solid transparent;
+      background: transparent; color: var(--fg2); font-size: 0.875rem; font-weight: 500;
+      cursor: pointer; transition: background 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out;
+    }
+    .nav button svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .nav button:hover { background: rgba(255, 255, 255, 0.04); color: var(--fg); }
+    .nav button.active { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.35); color: var(--fg); }
+    .sidebar-foot { margin-top: auto; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--input); font-size: 0.78rem; color: var(--fg2); }
+    .sidebar-foot code { font-family: var(--mono); color: var(--ok); }
+
+    .workspace { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--chrome); border-bottom: 1px solid var(--border);
+      padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .topbar h1 { margin: 0; font-size: 1.15rem; font-weight: 650; letter-spacing: -0.015em; }
+    .gpu-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 999px; border: 1px solid var(--border); background: var(--input);
+      font-family: var(--mono); font-size: 0.75rem; font-variant-numeric: tabular-nums; color: var(--fg2);
+    }
+    .chip.ok { border-color: rgba(52, 211, 153, 0.45); color: var(--ok); }
+    .chip.warn { border-color: rgba(251, 191, 36, 0.45); color: var(--warn); }
+    .chip.bad { border-color: rgba(248, 113, 113, 0.45); color: var(--bad); }
+
+    main { padding: 22px 24px; max-width: 1180px; width: 100%; display: grid; gap: 18px; }
+    .view { display: none; gap: 18px; }
+    .view.active { display: grid; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; min-width: 0; }
+    .panel h2 { margin: 0 0 12px; font-size: 0.92rem; font-weight: 600; color: var(--fg); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .muted { color: var(--fg2); font-size: 0.84rem; margin: 0; }
+
+    .presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .preset-btn {
+      text-align: left; padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--input); color: var(--fg); cursor: pointer;
+      transition: border-color 150ms ease-out, background 150ms ease-out;
+    }
+    .preset-btn:hover { border-color: rgba(56, 189, 248, 0.55); }
+    .preset-btn.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
+    .preset-btn strong { display: block; font-size: 0.86rem; margin-bottom: 3px; }
+    .preset-btn span { display: block; color: var(--fg2); font-size: 0.77rem; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 0.78rem; color: var(--fg2); font-weight: 500; display: flex; justify-content: space-between; gap: 8px; }
+    .field input[type="text"], .field input[type="number"], .field select, .field textarea {
+      width: 100%; background: var(--input); color: var(--fg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; font-size: 0.86rem;
+    }
+    .field input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .val { font-family: var(--mono); color: var(--accent); font-variant-numeric: tabular-nums; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--input); color: var(--fg);
+      font-size: 0.84rem; font-weight: 600; cursor: pointer;
+      transition: background 150ms ease-out, border-color 150ms ease-out;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn.primary:hover:not(:disabled) { filter: brightness(1.06); }
+    .btn.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); color: var(--fg); }
+    .btn.danger { border-color: rgba(248, 113, 113, 0.5); color: var(--bad); }
+
+    .kv-list { display: grid; gap: 10px; }
+    .kv-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) 110px; gap: 10px; align-items: center; font-size: 0.82rem; }
+    .kv-track { height: 10px; border-radius: 999px; background: #1c2638; overflow: hidden; }
+    .kv-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 150ms ease-out; }
+    .kv-fill.ok { background: var(--ok); }
+    .kv-fill.warn { background: var(--warn); }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    pre.cmd {
+      margin: 0; padding: 12px; border-radius: 8px; background: var(--input); border: 1px solid var(--border);
+      font-family: var(--mono); font-size: 0.78rem; color: #dbeafe; overflow-x: auto; white-space: pre;
+    }
+    pre.log {
+      margin: 0; padding: 12px; border-radius: 8px; background: #080c13; border: 1px solid var(--border);
+      font-family: var(--mono); font-size: 0.77rem; color: #cbd5e1; max-height: 360px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    iframe.report-frame { width: 100%; min-height: 460px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+    .chat-box { background: var(--input); border: 1px solid var(--border); border-radius: 8px; padding: 12px; min-height: 140px; white-space: pre-wrap; font-family: var(--mono); font-size: 0.8rem; }
+    .notice { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--input); font-size: 0.82rem; color: var(--fg2); }
+    .notice.err { border-color: rgba(248, 113, 113, 0.5); color: var(--bad); }
+    .notice.ok { border-color: rgba(52, 211, 153, 0.45); color: var(--ok); }
+
+    @media (max-width: 959px) {
+      .app { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 12px 14px; gap: 10px; }
+      .nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; overflow-x: visible; padding-bottom: 0; }
+      .nav button { width: 100%; justify-content: flex-start; white-space: nowrap; padding: 8px 10px; font-size: 0.82rem; }
+      .sidebar-foot { display: none; }
+      .grid-2, .presets, .form-grid { grid-template-columns: minmax(0, 1fr); }
+      main { padding: 16px 14px; }
+      .topbar { padding: 12px 14px; }
+      .kv-row { grid-template-columns: 58px minmax(0, 1fr) 92px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" />
+          <path d="M3 7l9 5 9-5" />
+          <path d="M12 22V12" />
+        </svg>
+        <strong>Anvil Quant Studio</strong>
+      </div>
+      <nav class="nav" aria-label="Studio views">
+        <button type="button" class="active" data-view="planner" onclick="switchView('planner')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Planner &amp; Presets
+        </button>
+        <button type="button" data-view="jobs" onclick="switchView('jobs')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          Jobs &amp; Logs
+        </button>
+        <button type="button" data-view="runs" onclick="switchView('runs')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          Runs &amp; Reports
+        </button>
+        <button type="button" data-view="chat" onclick="switchView('chat')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Teacher vs Student
+        </button>
+      </nav>
+      <div class="sidebar-foot">
+        Bound to <code>127.0.0.1</code><br />
+        Offline · $0 API spend<br />
+        Auto GPU safety interlock on
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <h1 id="pageTitle">Planner &amp; Presets</h1>
+        <div class="gpu-strip" id="gpuStrip">
+          <span class="chip">Checking hardware...</span>
+        </div>
+      </header>
+
+      <main>
+        <section class="view active" id="view-planner">
+          <div class="panel">
+            <h2>Hardware &amp; Goal Presets</h2>
+            <div class="presets" id="presetGrid"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <h2>Model &amp; Quantization Budget</h2>
+              <div class="form-grid">
+                <div class="field full">
+                  <label for="modelPath">Model directory (local or discovered archive)</label>
+                  <input id="modelPath" type="text" list="modelSuggestions" placeholder="/path/to/model" />
+                  <datalist id="modelSuggestions"></datalist>
+                </div>
+                <div class="field full">
+                  <label for="bpwSlider">Target effective bits/weight <span class="val" id="bpwVal">4.00 bpw</span></label>
+                  <input id="bpwSlider" type="range" min="2.0" max="8.0" step="0.1" value="4.0" />
+                </div>
+                <div class="field">
+                  <label for="vramInput">VRAM per GPU (GiB)</label>
+                  <input id="vramInput" type="number" min="8" max="256" value="96" />
+                </div>
+                <div class="field">
+                  <label for="tpInput">Tensor Parallel (TP)</label>
+                  <select id="tpInput"><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option></select>
+                </div>
+                <div class="field">
+                  <label for="dcpInput">KV Sharding (DCP)</label>
+                  <select id="dcpInput"><option value="1">1 (replicated)</option><option value="2">2 (sharded 2x)</option><option value="4">4 (sharded 4x)</option></select>
+                </div>
+                <div class="field">
+                  <label for="methodInput">Method</label>
+                  <select id="methodInput">
+                    <option value="hadamard">hadamard</option>
+                    <option value="hadamard-asym">hadamard-asym</option>
+                    <option value="gptq">gptq</option>
+                    <option value="clip">clip</option>
+                    <option value="rtn">rtn</option>
+                  </select>
+                </div>
+              </div>
+              <div class="actions">
+                <button type="button" class="btn primary" id="calcPlanBtn" onclick="runPlan()">Recalculate Plan</button>
+                <button type="button" class="btn" id="launchAutoBtn" onclick="launchJobFromPlan()">Launch Quant Job</button>
+              </div>
+              <div id="planMsg" class="notice" style="margin-top:12px;">Select a local model directory or preset to inspect header-only KV headroom.</div>
+            </div>
+
+            <div class="panel">
+              <h2>KV Cache Headroom <span class="mono muted" id="planArch">0 VRAM header-only</span></h2>
+              <div class="kv-list" id="kvBars">
+                <p class="muted">Run a plan to compute exact fp16, fp8, int8, and nvfp4 token capacity.</p>
+              </div>
+              <div style="margin-top:16px;">
+                <div class="muted" style="margin-bottom:6px;display:flex;justify-content:space-between;">
+                  <span>Repeatable CLI command</span>
+                  <button type="button" class="btn" style="padding:3px 8px;font-size:0.74rem;" onclick="copyCmd()">Copy</button>
+                </div>
+                <pre class="cmd" id="plannedCmd">anvil-quant plan &lt;model-dir&gt; --vram-gib 96 --tp 1 --dcp 1 --target-bpw 4.00</pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Discovered Local / Archive Models <span class="mono muted" id="modelCount">0 found</span></h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Model</th><th>Format</th><th>Shards</th><th>Size</th><th>Action</th></tr></thead>
+                <tbody id="modelsBody"><tr><td colspan="5" class="muted">Scanning configured archive roots...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-jobs">
+          <div class="panel">
+            <h2>Background Jobs <button type="button" class="btn" onclick="refreshJobs()">Refresh</button></h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Job ID</th><th>Kind</th><th>Status</th><th>Elapsed</th><th>Actions</th></tr></thead>
+                <tbody id="jobsBody"><tr><td colspan="5" class="muted">No jobs launched from Studio yet.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>Live Output Log <span class="mono muted" id="activeLogId">none selected</span></h2>
+            <pre class="log" id="jobLog">Launch a job from Planner or Runs to stream output here.</pre>
+          </div>
+        </section>
+
+        <section class="view" id="view-runs">
+          <div class="panel">
+            <h2>Recorded Runs <button type="button" class="btn" onclick="refreshRuns()">Refresh</button></h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Run ID</th><th>Model</th><th>Status</th><th>BPW</th><th>Grade</th><th>Actions</th></tr></thead>
+                <tbody id="runsBody"><tr><td colspan="6" class="muted">Loading recorded runs...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel" id="reportPanel">
+            <h2>Model Card &amp; Offline HTML Report <span class="mono muted" id="selectedRunLabel">select a run</span></h2>
+            <div class="actions" style="margin-top:0;margin-bottom:12px;">
+              <button type="button" class="btn active" id="paneReportBtn" onclick="setRunPane('report')">HTML Report</button>
+              <button type="button" class="btn" id="paneCardBtn" onclick="setRunPane('card')">Markdown Card</button>
+            </div>
+            <iframe class="report-frame" id="reportFrame" title="Offline HTML quantization report" srcdoc="<p style='color:#9aa8be;font-family:sans-serif;padding:16px;'>Select a recorded run above to inspect its self-contained report.</p>"></iframe>
+            <pre class="log" id="cardPre" style="display:none;"></pre>
+          </div>
+        </section>
+
+        <section class="view" id="view-chat">
+          <div class="panel">
+            <h2>Side-by-Side Teacher vs. Student Smoke Chat</h2>
+            <div class="form-grid">
+              <div class="field">
+                <label for="chatStudent">Student model dir</label>
+                <input id="chatStudent" type="text" placeholder="/path/to/quantized" />
+              </div>
+              <div class="field">
+                <label for="chatTeacher">Teacher model dir (optional)</label>
+                <input id="chatTeacher" type="text" placeholder="/path/to/base" />
+              </div>
+              <div class="field full">
+                <label for="chatPrompt">Prompt</label>
+                <textarea id="chatPrompt" rows="2">Write a concise Python function to reverse a string.</textarea>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn primary" id="chatSendBtn" onclick="runChat()">Compare Output</button>
+            </div>
+            <div id="chatErr" class="notice" style="display:none;margin-top:12px;"></div>
+          </div>
+          <div class="grid-2">
+            <div class="panel">
+              <h2>Student <span class="mono muted" id="studentStats">-</span></h2>
+              <div class="chat-box" id="studentOut">Waiting for prompt...</div>
+            </div>
+            <div class="panel">
+              <h2>Teacher <span class="mono muted" id="teacherStats">-</span></h2>
+              <div class="chat-box" id="teacherOut">Waiting for prompt...</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const titles = {
+      planner: 'Planner & Presets',
+      jobs: 'Jobs & Logs',
+      runs: 'Runs & Reports',
+      chat: 'Teacher vs Student'
+    };
+    let selectedJobId = null;
+    let selectedRunId = null;
+    let activeRunPane = 'report';
+    let lastCmd = '';
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function switchView(name) {
+      document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+      document.getElementById('pageTitle').textContent = titles[name] || name;
+      if (name === 'jobs') refreshJobs();
+      if (name === 'runs') refreshRuns();
+    }
+
+    function updateCmdPreview() {
+      const m = document.getElementById('modelPath').value.trim() || '<model-dir>';
+      const vram = document.getElementById('vramInput').value;
+      const tp = document.getElementById('tpInput').value;
+      const dcp = document.getElementById('dcpInput').value;
+      const bpw = Number(document.getElementById('bpwSlider').value).toFixed(2);
+      const method = document.getElementById('methodInput').value;
+      document.getElementById('bpwVal').textContent = bpw + ' bpw';
+      lastCmd = `anvil-quant auto --input ${m} --output ./out/studio-run --target-bpw ${bpw} --tp ${tp} --dcp ${dcp} --method ${method} --gpu-index auto --run-id studio-run`;
+      document.getElementById('plannedCmd').textContent = lastCmd;
+    }
+
+    function copyCmd() {
+      if (navigator.clipboard && lastCmd) navigator.clipboard.writeText(lastCmd).catch(() => {});
+    }
+
+    async function loadStatus() {
+      try {
+        const s = await fetch('/api/status').then(r => r.json());
+        const strip = document.getElementById('gpuStrip');
+        const parts = [];
+        for (const g of (s.gpus || [])) {
+          const cls = g.busy ? 'warn' : 'ok';
+          const tag = g.busy ? 'BUSY · Protected' : 'FREE';
+          parts.push(`<span class="chip ${cls}">GPU ${g.index}: ${tag} · ${(g.free_mib / 1024).toFixed(1)}G free</span>`);
+        }
+        if (!parts.length) parts.push(`<span class="chip">CPU mode · No GPU detected</span>`);
+        parts.push(`<span class="chip ${s.pcie_ok ? 'ok' : 'warn'}">PCIe ${s.pcie_ok ? 'stable' : 'check'}</span>`);
+        strip.innerHTML = parts.join('');
+      } catch {
+        document.getElementById('gpuStrip').innerHTML = '<span class="chip bad">Status unavailable</span>';
+      }
+    }
+
+    async function loadPresets() {
+      const presets = await fetch('/api/presets').then(r => r.json()).catch(() => []);
+      const grid = document.getElementById('presetGrid');
+      grid.innerHTML = presets.map((p, i) => `
+        <button type="button" class="preset-btn ${i === 1 ? 'selected' : ''}" onclick='applyPreset(${JSON.stringify(p)}, this)'>
+          <strong>${esc(p.title)}</strong>
+          <span>${esc(p.summary)}</span>
+        </button>`).join('');
+    }
+
+    function applyPreset(p, btn) {
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      document.getElementById('vramInput').value = p.vram_gib;
+      document.getElementById('tpInput').value = String(p.tp);
+      document.getElementById('dcpInput').value = String(p.dcp);
+      document.getElementById('bpwSlider').value = String(p.target_bpw);
+      document.getElementById('methodInput').value = p.method;
+      updateCmdPreview();
+      if (document.getElementById('modelPath').value.trim()) runPlan();
+    }
+
+    async function loadModels() {
+      const models = await fetch('/api/models').then(r => r.json()).catch(() => []);
+      document.getElementById('modelCount').textContent = models.length + ' found';
+      document.getElementById('modelSuggestions').innerHTML = models.slice(0, 50)
+        .map(m => `<option value="${esc(m.path)}">${esc(m.repo_id)}</option>`).join('');
+      const body = document.getElementById('modelsBody');
+      if (!models.length) {
+        body.innerHTML = '<tr><td colspan="5" class="muted">No archived models configured. Run <code>anvil-quant setup --archive-root &lt;dir&gt;</code>.</td></tr>';
+        return;
+      }
+      body.innerHTML = models.slice(0, 30).map(m => `
+        <tr>
+          <td class="mono">${esc(m.repo_id)}</td>
+          <td>${esc(m.format || 'safetensors')}</td>
+          <td class="mono">${m.shard_count}</td>
+          <td class="mono">${((m.total_bytes || 0) / (1024 ** 3)).toFixed(2)} GiB</td>
+          <td><button type="button" class="btn" style="padding:4px 9px;font-size:0.76rem;" onclick="pickModel('${esc(m.path).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">Use</button></td>
+        </tr>`).join('');
+    }
+
+    function pickModel(path) {
+      document.getElementById('modelPath').value = path;
+      document.getElementById('chatTeacher').value = path;
+      updateCmdPreview();
+      runPlan();
+    }
+
+    async function runPlan() {
+      const model_dir = document.getElementById('modelPath').value.trim();
+      const msg = document.getElementById('planMsg');
+      if (!model_dir) {
+        msg.className = 'notice err';
+        msg.textContent = 'Enter or select a local model directory containing config.json.';
+        return;
+      }
+      msg.className = 'notice';
+      msg.textContent = 'Calculating header-only plan (0 VRAM)...';
+      try {
+        const res = await fetch('/api/plan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model_dir,
+            vram_gib: Number(document.getElementById('vramInput').value),
+            tp: Number(document.getElementById('tpInput').value),
+            dcp: Number(document.getElementById('dcpInput').value),
+            target_bpw: Number(document.getElementById('bpwSlider').value),
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'plan failed');
+        document.getElementById('planArch').textContent = `${data.architecture} · ${data.num_hidden_layers} layers`;
+        const maxTok = Math.max(131072, ...data.kv_options.map(o => o.max_context_tokens || 0));
+        document.getElementById('kvBars').innerHTML = data.kv_options.map(o => {
+          const pct = Math.min(100, Math.max(4, (o.max_context_tokens / maxTok) * 100));
+          const cls = o.meets_500k_target ? 'ok' : (o.meets_128k_floor ? '' : 'warn');
+          return `<div class="kv-row">
+            <span class="mono">${esc(o.kv_dtype)}</span>
+            <div class="kv-track"><div class="kv-fill ${cls}" style="width:${pct.toFixed(1)}%"></div></div>
+            <span class="mono" style="text-align:right;">${(o.max_context_tokens / 1000).toFixed(0)}K tok</span>
+          </div>`;
+        }).join('');
+        msg.className = 'notice ok';
+        msg.textContent = `Weights: ${data.gpu_weights_gib_per_gpu.toFixed(2)} GiB/GPU · KV headroom: ${data.kv_headroom_gib_per_gpu.toFixed(2)} GiB/GPU`;
+        updateCmdPreview();
+      } catch (err) {
+        msg.className = 'notice err';
+        msg.textContent = String(err.message || err);
+      }
+    }
+
+    async function launchJobFromPlan() {
+      const input = document.getElementById('modelPath').value.trim();
+      const msg = document.getElementById('planMsg');
+      if (!input) {
+        msg.className = 'notice err';
+        msg.textContent = 'Select a model directory before launching.';
+        return;
+      }
+      const res = await fetch('/api/jobs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'auto',
+          input,
+          output: './out/studio-run',
+          target_bpw: Number(document.getElementById('bpwSlider').value),
+          method: document.getElementById('methodInput').value,
+          run_id: 'studio-' + Math.floor(Date.now() / 1000),
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.className = 'notice err';
+        msg.textContent = data.error || 'Failed to launch job';
+        return;
+      }
+      selectedJobId = data.id;
+      switchView('jobs');
+      refreshJobs();
+    }
+
+    async function refreshJobs() {
+      const jobs = await fetch('/api/jobs').then(r => r.json()).catch(() => []);
+      const body = document.getElementById('jobsBody');
+      if (!jobs.length) {
+        body.innerHTML = '<tr><td colspan="5" class="muted">No jobs launched from Studio yet.</td></tr>';
+        return;
+      }
+      body.innerHTML = jobs.map(j => `
+        <tr>
+          <td class="mono">${esc(j.id)}</td>
+          <td>${esc(j.kind)}</td>
+          <td><span class="chip ${j.status === 'done' ? 'ok' : (j.status === 'failed' ? 'bad' : 'warn')}">${esc(j.status)}</span></td>
+          <td class="mono">${j.elapsed_secs.toFixed(1)}s</td>
+          <td>
+            <button type="button" class="btn" style="padding:3px 8px;font-size:0.75rem;" onclick="selectJob('${esc(j.id)}')">Logs</button>
+            ${j.status === 'running' ? `<button type="button" class="btn danger" style="padding:3px 8px;font-size:0.75rem;" onclick="cancelJob('${esc(j.id)}')">Cancel</button>` : ''}
+          </td>
+        </tr>`).join('');
+      if (selectedJobId) selectJob(selectedJobId);
+    }
+
+    async function selectJob(id) {
+      selectedJobId = id;
+      document.getElementById('activeLogId').textContent = id;
+      const d = await fetch('/api/jobs/' + encodeURIComponent(id)).then(r => r.json()).catch(() => null);
+      if (d) document.getElementById('jobLog').textContent = d.logs || '(no output yet)';
+    }
+
+    async function cancelJob(id) {
+      await fetch('/api/jobs/' + encodeURIComponent(id) + '/cancel', { method: 'POST' });
+      refreshJobs();
+    }
+
+    async function refreshRuns() {
+      const runs = await fetch('/api/runs').then(r => r.json()).catch(() => []);
+      const body = document.getElementById('runsBody');
+      if (!runs.length) {
+        body.innerHTML = '<tr><td colspan="6" class="muted">No runs recorded yet. Launch one from Planner or run <code>anvil-quant auto --run-id demo</code>.</td></tr>';
+        return;
+      }
+      body.innerHTML = runs.map(r => `
+        <tr>
+          <td class="mono">${esc(r.run_id)}</td>
+          <td>${esc(r.model_name)}</td>
+          <td>${esc(r.status)}</td>
+          <td class="mono">${r.effective_bpw ? r.effective_bpw.toFixed(2) : '-'}</td>
+          <td class="mono">${esc(r.grade || '-')}</td>
+          <td>
+            <button type="button" class="btn" style="padding:3px 8px;font-size:0.75rem;" onclick="inspectRun('${esc(r.run_id)}')">Inspect</button>
+            <button type="button" class="btn" style="padding:3px 8px;font-size:0.75rem;" onclick="resumeRun('${esc(r.run_id)}')">Resume</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    async function inspectRun(id) {
+      selectedRunId = id;
+      document.getElementById('selectedRunLabel').textContent = id;
+      if (activeRunPane === 'report') {
+        const html = await fetch('/api/runs/' + encodeURIComponent(id) + '/report').then(r => r.text());
+        document.getElementById('reportFrame').srcdoc = html;
+      } else {
+        const md = await fetch('/api/runs/' + encodeURIComponent(id) + '/card').then(r => r.text());
+        document.getElementById('cardPre').textContent = md;
+      }
+    }
+
+    function setRunPane(mode) {
+      activeRunPane = mode;
+      document.getElementById('paneReportBtn').classList.toggle('active', mode === 'report');
+      document.getElementById('paneCardBtn').classList.toggle('active', mode === 'card');
+      document.getElementById('reportFrame').style.display = mode === 'report' ? 'block' : 'none';
+      document.getElementById('cardPre').style.display = mode === 'card' ? 'block' : 'none';
+      if (selectedRunId) inspectRun(selectedRunId);
+    }
+
+    async function resumeRun(id) {
+      const res = await fetch('/api/jobs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'runs-resume', run_id: id })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        selectedJobId = data.id;
+        switchView('jobs');
+        refreshJobs();
+      }
+    }
+
+    async function runChat() {
+      const model = document.getElementById('chatStudent').value.trim();
+      const teacher = document.getElementById('chatTeacher').value.trim();
+      const prompt = document.getElementById('chatPrompt').value;
+      const err = document.getElementById('chatErr');
+      if (!model) {
+        err.style.display = 'block';
+        err.className = 'notice err';
+        err.textContent = 'Enter a student model directory first.';
+        return;
+      }
+      err.style.display = 'none';
+      document.getElementById('chatSendBtn').disabled = true;
+      document.getElementById('studentOut').textContent = 'Running...';
+      document.getElementById('teacherOut').textContent = teacher ? 'Running...' : 'No teacher selected.';
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model, compare_teacher: teacher || null, prompt })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'chat failed');
+        document.getElementById('studentOut').textContent = data.student?.text || JSON.stringify(data, null, 2);
+        document.getElementById('studentStats').textContent = data.student?.tokens_per_sec ? `${data.student.tokens_per_sec.toFixed(1)} tok/s` : '-';
+        if (data.teacher) {
+          document.getElementById('teacherOut').textContent = data.teacher.text || '';
+          document.getElementById('teacherStats').textContent = data.teacher.tokens_per_sec ? `${data.teacher.tokens_per_sec.toFixed(1)} tok/s` : '-';
+        }
+      } catch (e) {
+        err.style.display = 'block';
+        err.className = 'notice err';
+        err.textContent = String(e.message || e);
+      } finally {
+        document.getElementById('chatSendBtn').disabled = false;
+      }
+    }
+
+    ['modelPath', 'bpwSlider', 'vramInput', 'tpInput', 'dcpInput', 'methodInput'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateCmdPreview);
+    });
+
+    updateCmdPreview();
+    loadStatus();
+    loadPresets();
+    loadModels();
+    refreshRuns();
+    setInterval(() => {
+      loadStatus();
+      if (document.getElementById('view-jobs').classList.contains('active')) refreshJobs();
+    }, 3000);
+  </script>
+</body>
+</html>

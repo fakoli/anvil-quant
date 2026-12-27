@@ -1,0 +1,14 @@
+# Pinned upstream toolchains for self-service `anvil-quant deps list|sync`.
+# Keeping exact commit SHAs here ensures reproducible PTQ, kernel, and drafter workflows.
+
+[upstreams.bvt]
+name = "bvt"
+url = "https://github.com/eidonix-ai/bvt.git"
+rev = "79cfe4bfc696d9ea0228d05cbf6b9ae25ff1bed7"
+role = "Layer-by-layer BVT v3.2/v3.3 PAIR8K trellis PTQ encoder & SM120 kernels"
+
+[upstreams.solospec]
+name = "solospec"
+url = "https://github.com/NVlabs/SoloSpec.git"
+rev = "da016f3991ee90392d6876de5abee8eaa7bd7219"
+role = "MIT self-drafting LoRA/diffusion speculative decoding adapter"

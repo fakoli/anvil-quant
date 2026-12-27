@@ -1,0 +1,38 @@
+title = "anvil-quant secret and portability scan"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "anvil-personal-home-path"
+description = "Personal home directory path"
+regex = '''(?:/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\)'''
+keywords = ["/home/", "/Users/", "\\Users\\"]
+
+[[rules]]
+id = "anvil-gpu-uuid"
+description = "Physical NVIDIA GPU UUID"
+regex = '''\bGPU-[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b'''
+keywords = ["GPU-"]
+
+[[rules]]
+id = "anvil-private-tailnet-dns"
+description = "Private Tailscale MagicDNS hostname (use example.ts.net for docs/fixtures)"
+regex = '''\b[a-z0-9][a-z0-9.-]*\.ts\.net\b'''
+keywords = [".ts.net"]
+[[rules.allowlists]]
+regexes = ['''\bexample\.ts\.net\b''']
+
+[[rules]]
+id = "anvil-private-tailnet-ipv4"
+description = "Non-placeholder Tailscale CGNAT IPv4 address (use 100.64.0.x for examples)"
+regex = '''\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b'''
+keywords = ["100."]
+[[rules.allowlists]]
+regexes = ['''\b100\.64\.0\.\d{1,3}\b''']
+
+[[rules]]
+id = "anvil-localhost-url"
+description = "Hostname-based loopback URL (use 127.0.0.1)"
+regex = '''https?://l[o]calhost\b'''
+keywords = ["http://", "https://"]
